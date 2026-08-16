@@ -28,6 +28,13 @@ const initialFriends: User[] = [
   },
 ];
 
+function formatUpToDecimals(num: number, decimals = 2) {
+  return Number(num.toFixed(decimals))
+    .toString()
+    .replace(/(\.\d*?)0+$/, '$1')
+    .replace(/\.$/, '');
+}
+
 function App() {
   const [friends, setFriends] = useState(initialFriends);
   const [showAddFriend, setShowAddFriend] = useState(false);
@@ -48,6 +55,19 @@ function App() {
     else setSelectedFried(friend);
   }
 
+  function handleSplitBill(value: number) {
+    console.log(value);
+    setFriends(friends =>
+      friends.map(friend =>
+        friend.id === selectedFriend?.id
+          ? { ...friend, balance: friend.balance + value }
+          : friend,
+      ),
+    );
+
+    setSelectedFried(null);
+  }
+
   return (
     <div className="app">
       <div className="sidebar">
@@ -61,7 +81,12 @@ function App() {
           {showAddFriend ? 'Close' : 'Add friend'}
         </Button>
       </div>
-      {selectedFriend && <FormSplitBill selectedFriend={selectedFriend} />}
+      {selectedFriend && (
+        <FormSplitBill
+          selectedFriend={selectedFriend}
+          onSplitBill={handleSplitBill}
+        />
+      )}
     </div>
   );
 }
@@ -182,24 +207,61 @@ function FormAddFriend({ onAddFriend }: FormAddFriendProps) {
 
 interface FormSplitBillProps {
   selectedFriend: User;
+  onSplitBill: (value: number) => void;
 }
 
-function FormSplitBill({ selectedFriend }: FormSplitBillProps) {
+function FormSplitBill({ selectedFriend, onSplitBill }: FormSplitBillProps) {
+  const [bill, setBill] = useState('');
+  const [userExpense, setUserExpense] = useState('');
+  const [payingParty, setPayingParty] = useState('user');
+
+  const billValue = Number(bill);
+  const otherExpense = bill
+    ? formatUpToDecimals(billValue - Number(userExpense))
+    : '';
+
+  function handleSubmit(e: SubmitEvent) {
+    e.preventDefault();
+
+    if (!bill || !userExpense) return;
+
+    onSplitBill(
+      payingParty === 'user' ? Number(otherExpense) : -Number(userExpense),
+    );
+  }
+
   return (
-    <form className="form-split-bill">
+    <form className="form-split-bill" onSubmit={handleSubmit}>
       <h2>Split a bill with {selectedFriend.name}</h2>
 
       <label>💲 Bill value</label>
-      <input type="number" />
+      <input
+        type="number"
+        value={bill}
+        onChange={e => setBill(e.target.value)}
+      />
 
       <label>🙋‍♂️ Your expense</label>
-      <input type="number" />
+      <input
+        type="number"
+        value={userExpense}
+        onChange={e =>
+          setUserExpense(
+            Number(e.target.value) > Number(bill)
+              ? userExpense
+              : e.target.value,
+          )
+        }
+      />
 
       <label>🧍 {selectedFriend.name}'s expense</label>
-      <input type="number" disabled />
+      <input type="number" value={otherExpense} disabled />
 
       <label>🤑 Who is paying the bill?</label>
-      <select>
+      <select
+        value={payingParty}
+        onChange={e => setPayingParty(e.target.value)}
+      >
         <option value="user">You</option>
         <option value="friend">{selectedFriend.name}</option>
       </select>
