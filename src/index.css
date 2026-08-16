@@ -212,6 +212,7 @@ form > select {
   border: 1px solid var(--clr-accent);
   border-radius: 6px;
   padding-block: 0.15rem;
+  padding-inline: 0.3rem;
 }
 
 form button {
