@@ -144,6 +144,7 @@ body {
   border-radius: 10px;
 }
 
+.selected,
 .sidebar li:hover {
   background-color: var(--clr-accent-bg);
 }
